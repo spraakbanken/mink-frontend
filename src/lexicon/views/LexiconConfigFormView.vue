@@ -92,6 +92,7 @@ async function submit(form: Form) {
         { key: 'fields', label: $t('lexicon.config.field_settings') },
       ]"
       v-model="tabSelected"
+      use-hash
     />
 
     <!-- Using the key attribute to re-render whole form after fetching config -->
