@@ -12,6 +12,7 @@ Versioning follows a `MAJOR`.`MINOR`.`PATCH` pattern, where:
 
 ### Added
 
+- Demo mode: try corpus analysis without logging in
 - Display formatted export file contents [#260](https://github.com/spraakbanken/mink-frontend/issues/260)
 - Configure lexicon fields [#314](https://github.com/spraakbanken/mink-frontend/issues/314)
 - Install lexicons to [Karp's edit mode](https://sprakbanken.se/en/platforms/karp)

@@ -90,7 +90,7 @@ Omit any of the Matomo variables to disable [Matomo](https://matomo.org/).
 ### App configuration
 
 Aside from the env variables listed above, the app is configured using a **config object** provided by the instance plugin.
-See the sample plugin above and the [config.types.ts](../src/app/config.types.ts) file for documentation.
+See the [sample plugin](./ARCHITECTURE.md#instance-code) and the [config.types.ts](../src/app/config.types.ts) file for documentation.
 
 ## Development tasks
 
