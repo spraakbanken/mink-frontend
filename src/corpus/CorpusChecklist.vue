@@ -14,9 +14,9 @@ const props = defineProps<{
 }>();
 
 const { corpusSettings, exploreTools } = useAppConfig();
-const { configOptions, isConfigValid } = useCorpus(props.id);
+const { configOptions, exports, isConfigValid } = useCorpus(props.id);
 const { sources, extensions } = useSources("corpus", props.id);
-const { job } = useResource<"corpus">(props.id);
+const { isRunning, job } = useResource<"corpus">(props.id);
 const { locale3, th } = useLocale();
 
 const korpUrl =
@@ -105,7 +105,7 @@ const strixUrl =
             </router-link>
 
             <router-link
-              v-else-if="STATUS_MAP[job.status.sparv] == 'success'"
+              v-else-if="exports?.length && !isRunning"
               :to="`/library/corpus/${id}/exports`"
               class="link-primary"
             >
