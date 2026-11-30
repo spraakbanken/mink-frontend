@@ -77,6 +77,8 @@ config.is_invalid: Invalid
 config.is_valid: Valid
 config.saved: Configuration saved
 config.set_name: Set name
+analysis.exports: Exports
+analysis.exports.help: Select what types of result files to create.
 analysis.help: Run automated language technology methods on your text data according to your settings. Mink uses {sparv} under the hood.
 job.completed.done: "{process} done"
 job.completed.error: "{process} failed"
@@ -154,6 +156,7 @@ exports.type.stats_export:sbx_freq_list_simple_compressed: Token frequencies (wi
 exports.type.stats_export:sbx_freq_list_simple_swe: Token frequencies (without Swedish annotations)
 exports.type.stats_export:sbx_freq_list_simple_swe_compressed: Token frequencies (without Swedish annotations, compressed)
 exports.type.text_export:plain_text: Plain text
+exports.type.text_export:scrambled: Scrambled plain text
 exports.type.version_info:yaml_export: YAML file with annotation version info
 exports.type.xml_export:combined: Combined XML with all results in one file
 exports.type.xml_export:combined_scrambled: Combined scrambled XML

@@ -77,6 +77,8 @@ config.is_invalid: Ogiltig
 config.is_valid: Giltig
 config.saved: Konfiguration sparad
 config.set_name: Ange namn
+analysis.exports: Exporter
+analysis.exports.help: Välj vilka typer av resultatfiler som ska skapas.
 analysis.help: Kör automatiska språkteknologiska analyser på din textdata enligt inställningarna. Mink använder {sparv} i bakgrunden.
 job.completed.done: "{process} färdig"
 job.completed.error: "{process} misslyckades"
@@ -154,6 +156,7 @@ exports.type.stats_export:sbx_freq_list_simple_compressed: Ordfrekvenser (utan s
 exports.type.stats_export:sbx_freq_list_simple_swe: Ordfrekvenser (utan svenska annotationer)
 exports.type.stats_export:sbx_freq_list_simple_swe_compressed: Ordfrekvenser (utan svenska annotationer, komprimerad)
 exports.type.text_export:plain_text: Ren text
+exports.type.text_export:scrambled: Omkastad ren text
 exports.type.version_info:yaml_export: YAML-fil med annoteringsversioner
 exports.type.xml_export:combined: Kombinerad XML (alla resultat i en fil)
 exports.type.xml_export:combined_scrambled: Kombinerad och omkastad XML

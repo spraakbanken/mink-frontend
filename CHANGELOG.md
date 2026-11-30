@@ -12,6 +12,7 @@ Versioning follows a `MAJOR`.`MINOR`.`PATCH` pattern, where:
 
 ### Added
 
+- Sparv export selector [#280](https://github.com/spraakbanken/mink-frontend/issues/280)
 - Configure lexicon fields [#314](https://github.com/spraakbanken/mink-frontend/issues/314)
 - Install lexicons to [Karp's edit mode](https://sprakbanken.se/en/platforms/karp)
 
