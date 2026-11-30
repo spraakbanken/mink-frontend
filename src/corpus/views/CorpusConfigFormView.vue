@@ -168,7 +168,7 @@ async function submit(fields: Form) {
     <FormKitWrapper v-if="configOptions !== undefined" :key="config">
       <FormKit
         id="corpus-config"
-        :value="configOptions"
+        :value="configOptions || undefined"
         v-slot="{ value }"
         type="form"
         :disabled="!canWrite('corpus', id)"

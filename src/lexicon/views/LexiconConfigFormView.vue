@@ -98,7 +98,7 @@ async function submit(form: Form) {
     <FormKitWrapper v-if="configOptions !== undefined" :key="config">
       <FormKit
         id="lexicon-config"
-        :value="configOptions"
+        :value="configOptions || undefined"
         type="form"
         :disabled="!canWrite('lexicon', id)"
         :submit-label="$t('save')"
