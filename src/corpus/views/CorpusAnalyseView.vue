@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { PhGearFine } from "@phosphor-icons/vue";
 import { useCorpus } from "../corpus.composable";
 import { useSparv } from "../sparv.composable";
@@ -12,6 +12,11 @@ import { useUserStore } from "@/store/user.store";
 import useResourceIdParam from "@/resource/resourceIdParam.composable";
 import LayoutBox from "@/components/LayoutBox.vue";
 import HelpBox from "@/components/HelpBox.vue";
+import FormCheckbox from "@/components/FormCheckbox.vue";
+import { pickBy } from "es-toolkit";
+import type { ExportType } from "@/api/api.types";
+import { setKeys } from "@/util";
+import FormInput from "@/components/FormInput.vue";
 
 const id = useResourceIdParam();
 const { configOptions, isConfigValid, exports, clearAnnotations } =
@@ -22,6 +27,8 @@ const { canWrite } = useUserStore();
 const { loadExporters } = useSparv();
 const { showAlert } = useAlert();
 
+const exporters = ref<ExportType[]>([]);
+const exportersSelected = reactive<Record<string, boolean>>({});
 const isPending = ref(false);
 const canRun = computed(
   () =>
@@ -32,71 +39,95 @@ const canRun = computed(
     !isRunning.value,
 );
 
-async function doRunJob() {
-  isPending.value = true;
-  const exporters = await loadExporterNames();
-  await runJob(exporters).catch(showAlert);
-  isPending.value = false;
-}
+onMounted(async () => {
+  exporters.value = await loadExporters(configOptions.value?.language);
+  const enabled = exporters.value.filter((e) => e.enabled_by_default);
+  setKeys(
+    exportersSelected,
+    enabled.map((e) => e.export),
+    true,
+  );
+});
 
-/** Load which Sparv exporters to use for the language of this corpus */
-async function loadExporterNames() {
-  const language = configOptions.value?.language;
-  if (!language) return undefined;
-  const exporters = await loadExporters(language);
-  return exporters
-    .filter((exporter) => exporter.enabled_by_default)
-    .map((exporter) => exporter.export);
+async function submit() {
+  isPending.value = true;
+  const exporterIds = Object.keys(pickBy(exportersSelected, Boolean));
+  await runJob(exporterIds).catch(showAlert);
+  isPending.value = false;
 }
 </script>
 
 <template>
   <div class="grid lg:grid-cols-2 gap-2">
     <!-- Analyze -->
-    <PendingContent :on="`${id}/job/run`">
+    <PendingContent :on="['sparv/exporters', `${id}/job/run`]">
       <LayoutBox :title="$t('corpus.sparv.run')">
-        <div class="flex gap-3 items-center">
-          <div class="grow grid gap-2">
-            <i18n-t tag="div" keypath="analysis.help" scope="global">
-              <template #sparv>
-                <a :href="$t('sparv.url')">Sparv</a>
-              </template>
-            </i18n-t>
-
-            <!-- Warnings -->
-            <HelpBox v-if="exports?.length">
-              <i18n-t keypath="job.rerun.overwrite" scope="global">
-                <template #exports_link>
-                  <router-link :to="`/library/corpus/${id}/exports`">
-                    {{ $t("job.rerun.overwrite.exports") }}
-                  </router-link>
+        <form @submit.prevent="submit()" class="grid gap-2">
+          <div class="flex gap-3 items-center">
+            <div class="grow">
+              <i18n-t keypath="analysis.help" scope="global">
+                <template #sparv>
+                  <a :href="$t('sparv.url')">Sparv</a>
                 </template>
               </i18n-t>
-            </HelpBox>
+            </div>
 
-            <HelpBox
-              v-if="job?.status.korp == 'done' || job?.status.strix == 'done'"
-              important
+            <ActionButton
+              type="submit"
+              :disabled="!canRun"
+              :class="{
+                'button-primary': canRun && job?.status.sparv != 'done',
+              }"
             >
-              <i18n-t keypath="job.rerun.tools_outdated" scope="global">
-                <template #reinstall_link>
-                  <router-link :to="`/library/corpus/${id}/explore`">
-                    {{ $t("job.rerun.tools_outdated.reinstall") }}
-                  </router-link>
-                </template>
-              </i18n-t>
-            </HelpBox>
+              <PhGearFine weight="bold" class="inline mb-1 mr-1" />
+              {{ $t("corpus.sparv.run") }}
+            </ActionButton>
           </div>
 
-          <ActionButton
-            :disabled="!canRun"
-            :class="{ 'button-primary': canRun && job?.status.sparv != 'done' }"
-            @click="canRun ? doRunJob() : null"
+          <!-- Warnings -->
+          <HelpBox v-if="exports?.length">
+            <i18n-t keypath="job.rerun.overwrite" scope="global">
+              <template #exports_link>
+                <router-link :to="`/library/corpus/${id}/exports`">
+                  {{ $t("job.rerun.overwrite.exports") }}
+                </router-link>
+              </template>
+            </i18n-t>
+          </HelpBox>
+
+          <HelpBox
+            v-if="job?.status.korp == 'done' || job?.status.strix == 'done'"
+            important
           >
-            <PhGearFine weight="bold" class="inline mb-1 mr-1" />
-            {{ $t("corpus.sparv.run") }}
-          </ActionButton>
-        </div>
+            <i18n-t keypath="job.rerun.tools_outdated" scope="global">
+              <template #reinstall_link>
+                <router-link :to="`/library/corpus/${id}/explore`">
+                  {{ $t("job.rerun.tools_outdated.reinstall") }}
+                </router-link>
+              </template>
+            </i18n-t>
+          </HelpBox>
+
+          <details v-if="exporters?.length">
+            <summary class="font-heading font-medium">
+              {{ $t("analysis.exports") }}
+            </summary>
+
+            <FormInput :help="$t('analysis.exports.help')">
+              <template #default>
+                <FormCheckbox
+                  v-for="exporter in exporters"
+                  :key="exporter.export"
+                  :label="
+                    $t(`exports.type.${exporter.export}`, exporter.description)
+                  "
+                  name="exporters"
+                  v-model="exportersSelected[exporter.export]"
+                />
+              </template>
+            </FormInput>
+          </details>
+        </form>
       </LayoutBox>
     </PendingContent>
 

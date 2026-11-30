@@ -41,9 +41,8 @@ export function useSparv() {
     [],
   );
 
-  async function loadExporters(language: string) {
-    return api.sparvExports(language);
-  }
+  const loadExporters = (language?: string) =>
+    spin(api.sparvExports(language), "sparv/exporters");
 
   /** Languages of available analyses, formatted as options */
   const languageOptions = computedAsync(async () => {

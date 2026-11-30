@@ -19,6 +19,6 @@ const model = defineModel<boolean>();
       </div>
     </template>
 
-    <template #help><slot name="help" /></template>
+    <template v-if="$slots.help" #help><slot name="help" /></template>
   </FormInput>
 </template>
