@@ -9,7 +9,7 @@ import ActionButton from "@/components/ActionButton.vue";
 import PendingContent from "@/spin/PendingContent.vue";
 import HelpBox from "@/components/HelpBox.vue";
 import LayoutBox from "@/components/LayoutBox.vue";
-import type { ExportType, FileMeta, ResourceType } from "@/api/api.types";
+import type { FileMeta, ResourceType } from "@/api/api.types";
 import useSpin from "@/spin/spin.composable";
 import useAlert from "@/alert/alert.composable";
 import useExports from "@/exports/exports.composable";
@@ -18,7 +18,7 @@ import { useExportStore } from "@/store/export.store";
 const props = defineProps<{
   type: ResourceType;
   id: string;
-  exportTypes?: ExportType[];
+  findExportType?: (path: string) => string | undefined;
 }>();
 
 const { loadExports } = useExportStore();
@@ -38,22 +38,9 @@ const exportGroups = computed<Record<string, FileMeta[]> | undefined>(() => {
   if (!exports.value?.length) return undefined;
   return groupBy(
     exports.value,
-    (file) => identifyType(file.path)?.export || "",
+    (file) => props.findExportType?.(file.path) || "",
   );
 });
-
-/** "folder/filename.ext" -> "folder/__.ext" */
-const getPathTemplate = (path: string): string =>
-  path.replace(/\/[^/]+\./, "__");
-
-/** Find an export type with a path template that matches the given file path */
-function identifyType(path: string): ExportType | undefined {
-  return (props.exportTypes || []).find((type) =>
-    type.export_files.some(
-      (exportPath) => getPathTemplate(exportPath) == getPathTemplate(path),
-    ),
-  );
-}
 </script>
 
 <template>

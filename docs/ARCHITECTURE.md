@@ -46,6 +46,7 @@ src/auth/ - authentication flow, SB-Auth API
 UI components:
 src/components/ - reusable elements like boxes and buttons
 src/page/ - site-wide singular elements (header etc)
+src/file/ - for displaying file content
 
 Resources:
 src/corpus/ - corpus-related pages and logic

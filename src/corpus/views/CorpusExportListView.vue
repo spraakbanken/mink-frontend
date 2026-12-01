@@ -4,9 +4,9 @@ import useResourceIdParam from "@/resource/resourceIdParam.composable";
 import ExportListViewTemplate from "@/exports/ExportListViewTemplate.vue";
 
 const id = useResourceIdParam();
-const { exportTypes } = useSparv();
+const { findExportType } = useSparv();
 </script>
 
 <template>
-  <ExportListViewTemplate type="corpus" :id :exportTypes />
+  <ExportListViewTemplate type="corpus" :id :findExportType />
 </template>

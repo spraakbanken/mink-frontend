@@ -117,12 +117,22 @@ export function useSparv() {
     );
   }
 
+  /** Find an export type with a path template that matches the given file path */
+  function findExportType(path: string): string | undefined {
+    return (exportTypes.value || []).find((type) =>
+      type.export_files.some(
+        (exportPath) => getPathTemplate(exportPath) == getPathTemplate(path),
+      ),
+    )?.export;
+  }
+
   return {
     exportTypes,
     languageOptions,
     schema,
     defaultConfig,
     findAnalyses,
+    findExportType,
     groupAnalyses,
     loadExporters,
   };
@@ -131,3 +141,7 @@ export function useSparv() {
 /** Get a string for language code and optional variety */
 export const toLangKey = (code: string, variety?: string) =>
   variety ? `${code}-${variety}` : code;
+
+/** "folder/filename.ext" -> "folder/__.ext" */
+const getPathTemplate = (path: string): string =>
+  path.replace(/\/[^/]+\./, "__");
