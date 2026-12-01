@@ -9,6 +9,7 @@ import useExports from "@/exports/exports.composable";
 import type { ResourceType } from "@/api/api.types";
 import { useExportStore } from "@/store/export.store";
 import useNotFound from "@/components/notfound.composable";
+import { getFilenameExtension } from "@/util";
 
 const props = defineProps<{
   type: ResourceType;
@@ -28,7 +29,6 @@ const path = computed(() => decodeURIComponent(props.path));
 const metadata = computed(() =>
   exports.value?.find((file) => file.path === path.value),
 );
-const isXml = computed(() => /\/xml$/.test(metadata.value?.type || ""));
 
 // Show error if given filename is not found
 watchImmediate([exports, metadata], () => {
@@ -64,7 +64,7 @@ async function loadFile() {
       :load="loadFile"
       :filename="metadata.name"
       :size="metadata.size"
-      :language="isXml ? 'xml' : undefined"
+      :language="getFilenameExtension(metadata.name)"
     />
   </PendingContent>
 </template>
