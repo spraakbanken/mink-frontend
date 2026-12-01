@@ -39,8 +39,8 @@ const { showAlert } = useAlert();
 const { isPending, spin } = useSpin();
 const { t } = useI18n();
 
-const CsvExportDisplay = defineAsyncComponent(
-  () => import("@/corpus/exports/CsvExportDisplay.vue"),
+const SparvCsvDisplay = defineAsyncComponent(
+  () => import("@/file/SparvCsvDisplay.vue"),
 );
 
 const demoSettings = appConfig.tools!.demo!;
@@ -340,7 +340,7 @@ watch(outputs, () => (analyzedInputString.value = inputString.value));
               v-if="resultTab == 'table'"
               :aria-label="$t('demo.result.table')"
             >
-              <CsvExportDisplay :csv="outputs.csv" />
+              <SparvCsvDisplay :loadContent="async () => outputs?.csv" />
             </LayoutBox>
 
             <LayoutBox v-if="resultTab == 'xml'" aria-label="XML">

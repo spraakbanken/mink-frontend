@@ -42,7 +42,7 @@ const model = computedAsync<CsvModel | null>(async () => {
               :colspan="model.header.length"
               class="border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-current/80"
             >
-              <table class="w-full">
+              <table>
                 <tbody>
                   <template
                     v-for="{ struct, attrs } in sentence.structs"
@@ -69,7 +69,7 @@ const model = computedAsync<CsvModel | null>(async () => {
                         }}
                       </th>
                       <td
-                        class="p-1 border-b border-zinc-300 dark:border-zinc-700"
+                        class="w-full p-1 border-b border-zinc-300 dark:border-zinc-700"
                       >
                         <SparvValueDisplay
                           v-for="(value, i) in enarray(attr.value)"
