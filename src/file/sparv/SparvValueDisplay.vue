@@ -30,7 +30,7 @@ const component = (() => {
 
     <template v-if="score">
       {{}}
-      <span class="opacity-70 whitespace-nowrap">({{ score }})</span>
+      <span class="text-current/70 whitespace-nowrap">({{ score }})</span>
     </template>
   </div>
 </template>
