@@ -1,6 +1,6 @@
 import { computed, watch } from "vue";
 import { attempt } from "es-toolkit";
-import { computedAsync } from "@vueuse/core";
+import { computedAsync, until } from "@vueuse/core";
 import { useMatomo } from "vue3-matomo";
 import {
   makeConfig,
@@ -54,12 +54,13 @@ export function useCorpus(id: string) {
   /** Update importer in corpus config according to source format if needed */
   async function updateSourceFormat(extension: string) {
     const format = extension as CorpusSourceFormat;
+    const configOptionsValue = await until(configOptions).not.toBeUndefined();
     if (
-      configOptions.value &&
-      format != configOptions.value.format &&
+      configOptionsValue &&
+      format != configOptionsValue.format &&
       CORPUS_SOURCE_FORMATS.includes(format)
     ) {
-      await saveConfigOptions({ ...configOptions.value, format });
+      await saveConfigOptions({ ...configOptionsValue, format });
     }
   }
 
