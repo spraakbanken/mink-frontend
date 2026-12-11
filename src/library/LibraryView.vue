@@ -75,7 +75,7 @@ async function fileHandler(files: File[]) {
   if (SOURCE_FORMATS.corpus.find((format) => format == ext)) {
     await createCorpusFromUpload(files).catch(showAlert);
   } else if (SOURCE_FORMATS.lexicon.find((format) => format == ext)) {
-    await createLexicon("", files).catch(showAlert);
+    await createLexicon("", "", files).catch(showAlert);
   } else {
     showAlert(t("upload.format_unknown", { ext }));
   }

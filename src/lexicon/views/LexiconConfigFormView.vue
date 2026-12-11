@@ -1,6 +1,5 @@
 <script lang="ts" setup>
-import { ref, watchEffect } from "vue";
-import { FormKit } from "@formkit/vue";
+import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { PhArrowDown, PhArrowUp, PhPlus, PhTrash } from "@phosphor-icons/vue";
 import {
@@ -12,7 +11,6 @@ import {
 } from "../lexiconConfig";
 import { useLexicon } from "../lexicon.composable";
 import ActionButton from "@/components/ActionButton.vue";
-import FormKitWrapper from "@/components/FormKitWrapper.vue";
 import useResourceIdParam from "@/resource/resourceIdParam.composable";
 import PendingContent from "@/spin/PendingContent.vue";
 import { useConfigStore } from "@/store/config.store";
@@ -23,57 +21,99 @@ import TabsBar from "@/components/TabsBar.vue";
 import LayoutBox from "@/components/LayoutBox.vue";
 import { useAppConfig } from "@/app/useAppConfig";
 import useLocale from "@/i18n/locale.composable";
+import NameInput from "@/resource/input/NameInput.vue";
+import DescriptionInput from "@/resource/input/DescriptionInput.vue";
+import type { ByLang } from "@/util";
+import FormInput from "@/components/FormInput.vue";
 
 type TabKey = "metadata" | "fields";
 
-type Form = LexiconConfigOptions;
+type Form = {
+  name: ByLang;
+  description: ByLang;
+  fields: LexiconConfigOptions["fields"];
+  entryWord: {
+    id: string;
+    description: ByLang;
+  };
+};
 
 const id = useResourceIdParam();
 const { minkUrl } = useAppConfig();
-const { config, configOptions } = useLexicon(id);
+const { loadConfigOptions } = useLexicon(id);
 const { uploadConfig } = useConfigStore();
 const { canWrite } = useUserStore();
 const { pushAlert, showAlert } = useMessenger();
 const { t } = useI18n();
-const { locale3 } = useLocale();
+const { locale3, createByLang } = useLocale();
 
 const tabSelected = ref<TabKey>("metadata");
 
-const fields = ref<LexiconConfigOptions["fields"]>([createField()]);
+/** Original values from the current config, or defaults if loading/parsing failed */
+const original = ref<LexiconConfigOptions>();
 
-/** Model for the local ID of the entry word field selection. */
-const entryFieldId = ref("");
+/** Model of form values being edited */
+const model = reactive<Form>(getFormModel(emptyConfig()));
 
-watchEffect(() => {
-  const value = configOptions.value;
-  if (!value) return;
-  fields.value = value.fields || [];
-  const entryField = fields.value.find((f) => f.name == value.entryWord.field);
-  entryFieldId.value = entryField?._id || "";
+onMounted(async () => {
+  // Load and parse existing config
+  original.value = await loadConfigOptions().catch((error) => {
+    showAlert(t("resource.config.parse.error"));
+    console.error(`Error parsing config for "${id}":`, error);
+    return emptyConfig();
+  });
+
+  // Populate form model
+  if (original.value) {
+    Object.assign(model, getFormModel(original.value));
+  }
 });
 
+function getFormModel(config: LexiconConfigOptions): Form {
+  const entryField = config.fields.find(
+    (f) => f.name == config.entryWord.field,
+  );
+
+  return {
+    name: config.name || {},
+    description: config.description || {},
+    fields: config.fields || [createField()],
+    entryWord: {
+      id: entryField?._id || "",
+      description: config.entryWord.description || createByLang(""),
+    },
+  };
+}
+
 function moveUp(field: LexiconConfigOptions["fields"][0]) {
-  const index = fields.value.indexOf(field);
+  const index = model.fields.indexOf(field);
   if (index > 0) {
-    fields.value.splice(index, 1);
-    fields.value.splice(index - 1, 0, field);
+    model.fields.splice(index, 1);
+    model.fields.splice(index - 1, 0, field);
   }
 }
 
 function moveDown(field: LexiconConfigOptions["fields"][0]) {
-  const index = fields.value.indexOf(field);
-  if (index < fields.value.length - 1) {
-    fields.value.splice(index, 1);
-    fields.value.splice(index + 1, 0, field);
+  const index = model.fields.indexOf(field);
+  if (index < model.fields.length - 1) {
+    model.fields.splice(index, 1);
+    model.fields.splice(index + 1, 0, field);
   }
 }
 
-async function submit(form: Form) {
-  const original = configOptions.value || emptyConfig();
+async function submit() {
+  const entryField = model.fields.find((f) => f._id == model.entryWord.id);
 
-  const configNew: LexiconConfigOptions = { ...form };
+  const config = {
+    name: model.name,
+    description: model.description,
+    fields: model.fields,
+    entryWord: {
+      field: entryField?.name || "",
+      description: model.entryWord.description,
+    },
+  };
 
-  const config = { ...original, ...configNew };
   try {
     const yaml = makeConfig(id, config, minkUrl);
     await uploadConfig("lexicon", id, yaml);
@@ -94,188 +134,172 @@ async function submit(form: Form) {
       v-model="tabSelected"
     />
 
-    <!-- Using the key attribute to re-render whole form after fetching config -->
-    <FormKitWrapper v-if="configOptions !== undefined" :key="config">
-      <FormKit
-        id="lexicon-config"
-        :value="configOptions || undefined"
-        type="form"
-        :disabled="!canWrite('lexicon', id)"
-        :submit-label="$t('save')"
-        :submit-attrs="{
-          inputClass: 'mink-button button-primary',
-        }"
-        @submit="submit"
+    <form @submit.prevent="submit()">
+      <LayoutBox
+        :aria-label="$t('metadata')"
+        v-show="tabSelected == 'metadata'"
       >
-        <LayoutBox
-          :aria-label="$t('metadata')"
-          v-show="tabSelected == 'metadata'"
+        <!-- Use current UI language, so if it's "swe", show input for `name.swe` etc -->
+        <NameInput v-model="model.name[locale3]" />
+        <DescriptionInput v-model="model.description[locale3]" />
+
+        <FormInput
+          :label="$t('identifier')"
+          :help="$t('metadata.identifier.help')"
+          no-labelable
         >
-          <!-- Use current UI language, so if it's "swe", show input for `name.swe` etc -->
-          <FormKit type="group" name="name">
-            <FormKit
-              :key="locale3"
-              :name="locale3"
-              :label="$t('name')"
-              :help="$t('metadata.name.help')"
-              type="text"
-              preserve
-              input-class="w-72"
-            />
-          </FormKit>
+          <TerminalOutput>{{ id }}</TerminalOutput>
+        </FormInput>
+      </LayoutBox>
 
-          <FormKit type="group" name="description">
-            <FormKit
-              :key="locale3"
-              :name="locale3"
-              :label="$t('description')"
-              :help="$t('metadata.description.help')"
-              type="textarea"
-              preserve
-              input-class="w-full h-20"
-            />
-          </FormKit>
-
-          <FormKit
-            :label="$t('identifier')"
-            type="text"
-            name="identifier"
-            disabled
-            :value="id"
-            :help="$t('metadata.identifier.help')"
+      <LayoutBox
+        :aria-label="$t('lexicon.config.field_settings')"
+        v-show="tabSelected == 'fields'"
+        class="grid gap-4"
+      >
+        <ol class="grid gap-4">
+          <li
+            v-for="(field, i) in model.fields"
+            :key="field._id"
+            class="flex flex-wrap gap-4 items-baseline border-zinc-300 dark:border-zinc-700"
           >
-            <template #label>
-              <!-- Avoid orphaned <label> for better accessibility -->
-              <span class="formkit-label">{{ $t("identifier") }}</span>
-            </template>
-            <template #input>
-              <TerminalOutput class="inline leading-loose">
-                {{ id }}
-              </TerminalOutput>
-            </template>
-          </FormKit>
-        </LayoutBox>
+            <span class="text-xl self-center">{{ i + 1 }}</span>
 
-        <LayoutBox
-          :title="$t('lexicon.config.field_settings')"
-          v-show="tabSelected == 'fields'"
-        >
-          <FormKit type="list" name="fields">
-            <ol class="grid gap-1">
-              <LayoutBox
-                tag="li"
-                v-for="field in fields"
-                :key="field._id"
-                class="flex flex-wrap gap-4 items-baseline"
+            <!-- Field name -->
+            <FormInput :label="$t('lexicon.config.field.name')" required>
+              <template #default="{ id }">
+                <input
+                  :id
+                  v-model="field.name"
+                  required
+                  pattern="[^<>\s]+"
+                  input-class="font-mono"
+                />
+              </template>
+            </FormInput>
+
+            <!-- Field label -->
+            <FormInput :label="$t('lexicon.config.field.label')">
+              <template #default="{ id }">
+                <input :id v-model="field.label[locale3]" />
+              </template>
+            </FormInput>
+
+            <!-- Field type -->
+            <FormInput :label="$t('lexicon.config.field.type')">
+              <template #default="{ id }">
+                <select :id v-model="field.type">
+                  <option
+                    v-for="value in LEXICON_FIELD_TYPES"
+                    :key="value"
+                    :value
+                  >
+                    {{ $t(`lexicon.config.field.type.${value}`) }}
+                  </option>
+                </select>
+              </template>
+            </FormInput>
+
+            <FormInput
+              :label="$t('lexicon.config.field.collection')"
+              class="items-center!"
+            >
+              <template #default="{ id }">
+                <input :id type="checkbox" v-model="field.collection" />
+              </template>
+            </FormInput>
+
+            <FormInput
+              :label="$t('lexicon.config.field.required')"
+              class="items-center!"
+            >
+              <template #default="{ id }">
+                <input :id type="checkbox" v-model="field.required" />
+              </template>
+            </FormInput>
+
+            <div class="ms-auto self-center flex items-center gap-2">
+              <ActionButton
+                @click="moveUp(field)"
+                class="text-start"
+                :disabled="i == 0"
+                :title="$t('list.up')"
               >
-                <FormKit type="group" :name="field.name" :value="field">
-                  <FormKit
-                    :label="$t('lexicon.config.field.name')"
-                    type="text"
-                    name="name"
-                    v-model="field.name"
-                    validation="required:trim|matches:/^[^<>\s]*$/"
-                    input-class="font-mono"
-                  />
-                  <FormKit type="group" name="label">
-                    <FormKit
-                      :label="$t('lexicon.config.field.label')"
-                      type="text"
-                      :name="locale3"
-                    />
-                  </FormKit>
-                  <FormKit
-                    type="select"
-                    name="type"
-                    :label="$t('lexicon.config.field.type')"
-                    :options="
-                      LEXICON_FIELD_TYPES.map((value) => ({
-                        value,
-                        label: $t(`lexicon.config.field.type.${value}`),
-                      }))
-                    "
-                  />
-                  <FormKit
-                    type="checkbox"
-                    name="collection"
-                    :label="$t('lexicon.config.field.collection')"
-                  />
-                  <FormKit
-                    type="checkbox"
-                    name="required"
-                    :label="$t('lexicon.config.field.required')"
-                  />
-                  <div class="ms-auto flex gap-2">
-                    <ActionButton
-                      @click="moveUp(field)"
-                      class="text-start"
-                      :disabled="fields.indexOf(field) == 0"
-                      :title="$t('list.up')"
-                    >
-                      <PhArrowUp weight="bold" class="inline" />
-                    </ActionButton>
-                    <ActionButton
-                      @click="moveDown(field)"
-                      class="text-start"
-                      :disabled="fields.indexOf(field) == fields.length - 1"
-                      :title="$t('list.down')"
-                    >
-                      <PhArrowDown weight="bold" class="inline" />
-                    </ActionButton>
-                    <ActionButton
-                      @click="fields.splice(fields.indexOf(field), 1)"
-                      class="button-danger"
-                      :title="$t('list.remove')"
-                    >
-                      <PhTrash weight="fill" class="inline" />
-                    </ActionButton>
-                  </div>
-                </FormKit>
-              </LayoutBox>
-            </ol>
-
-            <div class="mt-2">
-              <ActionButton @click="fields.push(createField())">
-                <PhPlus weight="bold" class="inline mb-0.5 mr-1" />
-                {{ $t("list.add") }}
+                <PhArrowUp weight="bold" class="inline" />
+              </ActionButton>
+              <ActionButton
+                @click="moveDown(field)"
+                class="text-start"
+                :disabled="i == model.fields.length - 1"
+                :title="$t('list.down')"
+              >
+                <PhArrowDown weight="bold" class="inline" />
+              </ActionButton>
+              <ActionButton
+                @click="model.fields.splice(i, 1)"
+                class="button-danger"
+                :title="$t('list.remove')"
+              >
+                <PhTrash weight="fill" class="inline" />
               </ActionButton>
             </div>
-          </FormKit>
+          </li>
 
-          <FormKit
-            type="group"
-            name="entryWord"
-            :value="configOptions?.entryWord"
-          >
-            <!-- Use local IDs to track options, not names, as they can be changed above -->
-            <FormKit
-              type="select"
-              :label="$t('lexicon.config.entry_word.field')"
-              :options="[
-                // Add an empty first option so that an invalid value triggers a validation error
-                { value: '', label: '', attrs: { disabled: true } },
-                ...fields.map((f) => ({ value: f._id, label: f.name })),
-              ]"
-              v-model="entryFieldId"
-              :help="$t('lexicon.config.entry_word.field.help')"
-              validation="required"
-              input-class="font-mono"
+          <li>
+            <ActionButton @click="model.fields.push(createField())">
+              <PhPlus weight="bold" class="inline mb-0.5 mr-1" />
+              {{ $t("list.add") }}
+            </ActionButton>
+          </li>
+        </ol>
+
+        <!-- Use local IDs to track options, not names, as they can be changed above -->
+        <FormInput
+          :label="$t('lexicon.config.entry_word.field')"
+          :help="$t('lexicon.config.entry_word.field.help')"
+          required
+        >
+          <template #default="{ id }">
+            <select
+              :id
+              v-model="model.entryWord.id"
+              required
+              class="w-72 font-mono"
+            >
+              <option
+                v-for="field in model.fields"
+                :key="field._id"
+                :value="field._id"
+              >
+                {{ field.name }}
+              </option>
+            </select>
+          </template>
+        </FormInput>
+
+        <FormInput
+          :label="$t('lexicon.config.entry_word.description')"
+          :help="$t('lexicon.config.entry_word.description.help')"
+        >
+          <template #default="{ id }">
+            <textarea
+              :id
+              v-model="model.entryWord.description[locale3]"
+              class="w-full"
             />
+          </template>
+        </FormInput>
+      </LayoutBox>
 
-            <FormKit type="group" name="description">
-              <FormKit
-                :key="locale3"
-                type="textarea"
-                :name="locale3"
-                :label="$t('lexicon.config.entry_word.description')"
-                :help="$t('lexicon.config.entry_word.description.help')"
-                preserve
-                input-class="w-full"
-              />
-            </FormKit>
-          </FormKit>
-        </LayoutBox>
-      </FormKit>
-    </FormKitWrapper>
+      <div class="flex justify-center mt-4 mb-2">
+        <ActionButton
+          type="submit"
+          :disabled="!canWrite('lexicon', id)"
+          class="button-primary"
+        >
+          {{ $t("save") }}
+        </ActionButton>
+      </div>
+    </form>
   </PendingContent>
 </template>

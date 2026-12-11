@@ -29,6 +29,7 @@ export default function useCreateCorpus() {
     description: string,
     format: CorpusSourceFormat,
     language: string,
+    variety: string,
     textAnnotation?: string,
   ) {
     const configOptions = {
@@ -37,6 +38,7 @@ export default function useCreateCorpus() {
       description: createByLang(description),
       format,
       language,
+      variety,
       textAnnotation,
     };
 

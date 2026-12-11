@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import type { FormKitOptionsList } from "@formkit/inputs";
-import { computed, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { FormKit } from "@formkit/vue";
-import { PhLightbulbFilament } from "@phosphor-icons/vue";
-import { computedAsync, watchImmediate, whenever } from "@vueuse/core";
-import { omit } from "es-toolkit";
 import { useCorpus } from "../corpus.composable";
 import { toLangKey, useSparv } from "../sparv.composable";
 import AnalysisSelector from "../AnalysisSelector.vue";
@@ -18,7 +13,6 @@ import {
 } from "@/api/corpusConfig";
 import type { ConfigSentenceSegmenter } from "@/api/sparvConfig.types";
 import HelpBox from "@/components/HelpBox.vue";
-import FormKitWrapper from "@/components/FormKitWrapper.vue";
 import useResourceIdParam from "@/resource/resourceIdParam.composable";
 import useAlert from "@/alert/alert.composable";
 import PendingContent from "@/spin/PendingContent.vue";
@@ -28,9 +22,15 @@ import useLocale from "@/i18n/locale.composable";
 import TabsBar from "@/components/TabsBar.vue";
 import LayoutBox from "@/components/LayoutBox.vue";
 import useSources from "@/resource/sources.composable";
-import { CORPUS_SOURCE_FORMATS } from "@/file";
 import { useUserStore } from "@/store/user.store";
 import { useAppConfig } from "@/app/useAppConfig";
+import NameInput from "@/resource/input/NameInput.vue";
+import DescriptionInput from "@/resource/input/DescriptionInput.vue";
+import CorpusFormatInput from "../input/CorpusFormatInput.vue";
+import CorpusLanguageInput from "../input/CorpusLanguageInput.vue";
+import CorpusTextAnnotationInput from "../input/CorpusTextAnnotationInput.vue";
+import FormInput from "@/components/FormInput.vue";
+import ActionButton from "@/components/ActionButton.vue";
 
 type TabKey = "metadata" | "settings" | "analyses";
 
@@ -39,110 +39,96 @@ type Form = {
   description: ByLang;
   format: CorpusSourceFormat;
   textAnnotation: string;
-  language: string;
-  sentenceSegmenter: ConfigSentenceSegmenter;
-  datetimeFrom: string;
-  datetimeTo: string;
+  sentenceSegmenter: ConfigSentenceSegmenter | "";
+  datetime: { from: string; to: string };
+  /** The key of the selected language and variety */
+  langkey: string;
+  analyses: string[];
 };
 
 const { appConfig } = useAppConfig();
 const id = useResourceIdParam();
-const { languageOptions, findAnalyses } = useSparv();
-const { config, configOptions, saveConfigOptions } = useCorpus(id);
+const { findAnalyses } = useSparv();
+const { loadConfigOptions, saveConfigOptions } = useCorpus(id);
 const { extensions } = useSources("corpus", id);
 const { pushAlert, showAlert } = useAlert();
 const { t } = useI18n();
-const { locale3, thCompare } = useLocale();
+const { locale3 } = useLocale();
 const { canWrite } = useUserStore();
 
 const tabSelected = ref<TabKey>("metadata");
-/** The key of the selected language and variety */
-const langkey = ref<string>();
 
-/** Analyses for the selected language */
-const analyses = computedAsync(async () => {
-  const [language, variety] = langkey.value?.split("-") || [];
-  const analyses = await findAnalyses({ language, variety });
-  return analyses.sort(thCompare((x) => x.name));
-}, []);
+/** Original values from the current config, or defaults if loading/parsing failed */
+const original = ref<ConfigOptions>();
 
-const formatOptions = computed<FormKitOptionsList>(() =>
-  CORPUS_SOURCE_FORMATS.map((ext) => ({
-    value: ext,
-    label: `${t(ext)} (.${ext})`,
-    // If there are source files, disable all formats not present there.
-    attrs: {
-      disabled: extensions.value.length > 0 && !extensions.value.includes(ext),
-    },
-  })),
-);
+/** Model of form values being edited */
+const model = reactive<Form>(getFormModel(emptyConfig()));
 
-// Auto-select the file format present among source files, if any.
-const selectedFormat = computed<CorpusSourceFormat | undefined>(() =>
-  configOptions.value?.format &&
-  (!extensions.value.length ||
-    extensions.value.includes(configOptions.value?.format))
-    ? configOptions.value?.format
-    : undefined,
-);
+onMounted(async () => {
+  // Load and parse existing config
+  original.value = await loadConfigOptions().catch((error) => {
+    showAlert(t("resource.config.parse.error"));
+    console.error(`Error parsing config for "${id}":`, error);
+    return emptyConfig();
+  });
 
-type SegmenterOptions = Record<ConfigSentenceSegmenter | "", string>;
-
-const segmenterOptions = computed<SegmenterOptions>(() => {
-  const options: Partial<SegmenterOptions> = { "": t("none") };
-  for (const segmenter of SEGMENTERS) {
-    options[segmenter] = t(`segmenter_${segmenter}`);
+  // Populate form model
+  if (original.value) {
+    Object.assign(model, getFormModel(original.value));
+    // Identify selected analyses async
+    const analyses = await findAnalyses(original.value);
+    model.analyses = analyses.map((a) => a.id);
   }
-  return options as SegmenterOptions;
 });
 
-/** Original values from the current config, or defaults if not loaded or parsing failed */
-const original = computed(() => configOptions.value || emptyConfig());
+/** Get form values from loaded/new config */
+function getFormModel(configOptions: ConfigOptions): Form {
+  // Pre-select format option from source files, if any
+  const ext = extensions.value[0] as CorpusSourceFormat | undefined;
+  const format = ext || configOptions.format;
 
-const analysesSelected = ref<string[]>([]);
-
-// Alert if parsing fails
-watchImmediate(configOptions, () => {
-  if (configOptions.value === null) showAlert(t("corpus.config.parse.error"));
-});
-
-whenever(original, async () => {
   // Get selected language code
-  const { language, variety } = original.value;
-  langkey.value = language
+  const { language, variety } = configOptions;
+  const langkey = language
     ? toLangKey(language, variety)
-    : appConfig.defaultLanguage;
+    : appConfig.defaultLanguage || "";
 
-  // Identify selected analyses
-  const analyses = await findAnalyses(original.value);
-  analysesSelected.value = analyses.map((a) => a.id);
-});
+  return {
+    name: { ...configOptions.name },
+    description: { ...configOptions.description },
+    format: format,
+    textAnnotation: configOptions.textAnnotation || "",
+    sentenceSegmenter: configOptions.sentenceSegmenter || "",
+    datetime: configOptions.datetime || { from: "", to: "" },
+    langkey,
+    analyses: [], // Requires async, get separately
+  };
+}
 
-async function submit(fields: Form) {
+/** Build config from input and save to backend */
+async function submit() {
   // Split language-variety code
-  const [language, variety] = fields.language.split("-");
-
-  // Use datetime if both are set
-  const datetime =
-    fields.datetimeFrom && fields.datetimeTo
-      ? { from: fields.datetimeFrom, to: fields.datetimeTo }
-      : undefined;
+  const [language, variety] = model.langkey.split("-");
 
   // Get the annotation strings of each analysis
-  const annotations = analyses.value
-    .filter((a) => analysesSelected.value.includes(a.id))
+  const analyses = await findAnalyses({ language, variety });
+  const annotations = analyses
+    .filter((a) => model.analyses.includes(a.id))
     .flatMap((a) => a.annotations);
 
-  const configNew: ConfigOptions = {
-    ...omit(fields, ["datetimeFrom", "datetimeTo"]),
+  const config: ConfigOptions = {
+    name: model.name,
+    description: model.description,
+    format: model.format,
+    textAnnotation: model.textAnnotation || undefined,
+    sentenceSegmenter: model.sentenceSegmenter || undefined,
+    // Use datetime if both are set
+    datetime:
+      model.datetime.from && model.datetime.to ? model.datetime : undefined,
     language,
     variety,
-    datetime,
     annotations,
   };
-
-  // Merge new form values with existing config.
-  const config = { ...original.value, ...configNew };
 
   try {
     await saveConfigOptions(config);
@@ -164,180 +150,121 @@ async function submit(fields: Form) {
       v-model="tabSelected"
     />
 
-    <!-- Using the key attribute to re-render whole form after fetching config -->
-    <FormKitWrapper v-if="configOptions !== undefined" :key="config">
-      <FormKit
-        id="corpus-config"
-        :value="configOptions || undefined"
-        v-slot="{ value }"
-        type="form"
-        :disabled="!canWrite('corpus', id)"
-        :submit-label="$t('save')"
-        :submit-attrs="{
-          inputClass: 'mink-button button-primary',
-        }"
-        @submit="submit"
+    <form @submit.prevent="submit()">
+      <LayoutBox
+        v-show="tabSelected == 'metadata'"
+        :aria-label="$t('metadata')"
+        class="grid gap-4"
       >
+        <HelpBox>
+          <p>{{ $t("config.metadata.help") }}</p>
+        </HelpBox>
+
+        <!-- Use current UI language, so if it's "swe", show input for `name.swe` etc -->
+        <NameInput v-model="model.name[locale3]" />
+        <DescriptionInput v-model="model.description[locale3]" />
+
+        <FormInput
+          :label="$t('identifier')"
+          :help="$t('metadata.identifier.help')"
+          no-labelable
+        >
+          <TerminalOutput>{{ id }}</TerminalOutput>
+        </FormInput>
+      </LayoutBox>
+
+      <LayoutBox
+        v-show="tabSelected == 'settings'"
+        :aria-label="$t('settings')"
+        class="grid gap-4"
+      >
+        <HelpBox>
+          <p>{{ $t("config.configuration.help") }}</p>
+        </HelpBox>
+
+        <CorpusFormatInput v-model="model.format" :extensions />
+
+        <CorpusTextAnnotationInput
+          v-if="model.format == 'xml'"
+          v-model="model.textAnnotation"
+        />
+
+        <FormInput
+          v-if="isSegmentable(model.format)"
+          :label="$t('segmenter_sentence')"
+          :help="$t('segmenter_sentence_help')"
+        >
+          <template #default="{ id }">
+            <select :id v-model="model.sentenceSegmenter" class="w-72">
+              <option value="">{{ $t("none") }}</option>
+              <option v-for="value in SEGMENTERS" :key="value" :value>
+                {{ $t(`segmenter_${value}`) }}
+              </option>
+            </select>
+          </template>
+        </FormInput>
+
+        <FormInput :label="$t('timespan')" :help="$t('timespan_help')">
+          <template #default="{ id }">
+            <div class="flex items-baseline gap-1">
+              <input
+                :id
+                type="date"
+                ref="datetimeFrom"
+                v-model="model.datetime.from"
+                :max="model.datetime.to"
+                :required="!!model.datetime.to"
+                class="w-36"
+              />
+              <span class="font-medium">–</span>
+              <input
+                type="date"
+                ref="datetimeTo"
+                v-model="model.datetime.to"
+                :min="model.datetime.from"
+                :required="!!model.datetime.from"
+                class="w-36"
+              />
+            </div>
+          </template>
+        </FormInput>
+      </LayoutBox>
+
+      <PendingContent on="sparv/analyses">
         <LayoutBox
-          v-show="tabSelected == 'metadata'"
-          :aria-label="$t('metadata')"
+          v-show="tabSelected == 'analyses'"
+          :aria-label="$t('config.analyses')"
+          class="grid gap-4"
         >
           <HelpBox>
-            <p>{{ $t("config.metadata.help") }}</p>
+            <i18n-t keypath="config.analyses.info" scope="global">
+              <template #custom_config>
+                <router-link :to="`/library/corpus/${id}/config/custom`">
+                  {{ $t("config.custom") }}
+                </router-link>
+              </template>
+            </i18n-t>
           </HelpBox>
 
-          <!-- Use current UI language, so if it's "swe", show input for `name.swe` etc -->
-          <FormKit type="group" name="name">
-            <FormKit
-              :key="locale3"
-              :name="locale3"
-              :label="$t('name')"
-              :help="$t('metadata.name.help')"
-              type="text"
-              preserve
-              input-class="w-72"
-            />
-          </FormKit>
+          <CorpusLanguageInput v-model="model.langkey" />
 
-          <FormKit type="group" name="description">
-            <FormKit
-              :key="locale3"
-              :name="locale3"
-              :label="$t('description')"
-              :help="$t('metadata.description.help')"
-              type="textarea"
-              preserve
-              input-class="w-full h-20"
-            />
-          </FormKit>
-
-          <FormKit
-            :label="$t('identifier')"
-            type="text"
-            name="identifier"
-            disabled
-            :value="id"
-            :help="$t('metadata.identifier.help')"
-          >
-            <template #label>
-              <!-- Avoid orphaned <label> for better accessibility -->
-              <span class="formkit-label">{{ $t("identifier") }}</span>
-            </template>
-            <template #input>
-              <TerminalOutput class="inline leading-loose">
-                {{ id }}
-              </TerminalOutput>
-            </template>
-          </FormKit>
+          <AnalysisSelector
+            v-if="model.langkey"
+            :langkey="model.langkey"
+            v-model="model.analyses"
+          />
         </LayoutBox>
+      </PendingContent>
 
-        <LayoutBox
-          v-show="tabSelected == 'settings'"
-          :aria-label="$t('settings')"
+      <div class="flex justify-center mt-4 mb-2">
+        <ActionButton
+          type="submit"
+          :disabled="!canWrite('corpus', id)"
+          class="button-primary"
         >
-          <HelpBox>
-            <p>{{ $t("config.configuration.help") }}</p>
-          </HelpBox>
-
-          <FormKit
-            name="format"
-            :label="$t('fileFormat')"
-            :value="selectedFormat"
-            type="select"
-            input-class="w-72"
-            :options="formatOptions"
-            validation="required"
-            :help="$t('config.format.help')"
-          />
-
-          <HelpBox v-if="value!.format === 'pdf'" important>
-            <PhLightbulbFilament weight="bold" class="inline mb-1 mr-1" />
-            {{ $t("config.format.note.pdf") }}
-          </HelpBox>
-
-          <FormKit
-            v-if="value!.format === 'xml'"
-            name="textAnnotation"
-            :label="$t('config.text_annotation')"
-            type="text"
-            :value="original.textAnnotation"
-            validation="required:trim|matches:/^[^<>\s]*$/"
-            input-class="w-40 font-mono"
-            :help="$t('config.text_annotation.help')"
-          >
-            <template #prefix> &lt; </template>
-            <template #suffix> &gt; </template>
-          </FormKit>
-
-          <FormKit
-            v-if="isSegmentable((value as Form).format)"
-            name="sentenceSegmenter"
-            :label="$t('segmenter_sentence')"
-            :value="original.sentenceSegmenter || ''"
-            type="radio"
-            :options="segmenterOptions"
-            :help="$t('segmenter_sentence_help')"
-          />
-
-          <FormKit
-            name="datetimeFrom"
-            type="date"
-            :label="`${$t('timespan')}: ${$t('timespan_from')}`"
-            :value="original.datetime?.from"
-            :max="(value as Form).datetimeTo"
-            validation="onlyif:datetimeTo"
-            :validation-messages="{
-              onlyif: $t('config.datetime.validate_both'),
-            }"
-          />
-          <FormKit
-            name="datetimeTo"
-            type="date"
-            :label="`${$t('timespan')}: ${$t('timespan_to')}`"
-            :value="original.datetime?.to"
-            :min="(value as Form).datetimeFrom"
-            validation="onlyif:datetimeFrom"
-            :validation-messages="{
-              onlyif: $t('config.datetime.validate_both'),
-            }"
-            :help="$t('timespan_help')"
-          />
-        </LayoutBox>
-
-        <PendingContent on="sparv/analyses">
-          <LayoutBox
-            v-show="tabSelected == 'analyses'"
-            :aria-label="$t('config.analyses')"
-          >
-            <HelpBox>
-              <i18n-t keypath="config.analyses.info" scope="global">
-                <template #custom_config>
-                  <router-link :to="`/library/corpus/${id}/config/custom`">
-                    {{ $t("config.custom") }}
-                  </router-link>
-                </template>
-              </i18n-t>
-            </HelpBox>
-
-            <FormKit
-              name="language"
-              :label="$t('config.language')"
-              type="select"
-              v-model="langkey"
-              input-class="w-72"
-              :options="languageOptions"
-              validation="required"
-              :help="$t('config.language.help')"
-            />
-
-            <AnalysisSelector
-              v-if="langkey"
-              :langkey
-              v-model="analysesSelected"
-            />
-          </LayoutBox>
-        </PendingContent>
-      </FormKit>
-    </FormKitWrapper>
+          {{ $t("save") }}
+        </ActionButton>
+      </div>
+    </form>
   </PendingContent>
 </template>

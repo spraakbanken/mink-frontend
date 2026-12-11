@@ -5,6 +5,7 @@ import type {
 } from "@/api/sparvConfig.types";
 import type { ByLang } from "@/util";
 import { CORPUS_SOURCE_FORMATS } from "@/file";
+import { pickBy } from "es-toolkit";
 
 export type CorpusSourceFormat = (typeof CORPUS_SOURCE_FORMATS)[number];
 
@@ -65,8 +66,9 @@ export function makeConfig(id: string, options: ConfigOptions): string {
   const config: SparvConfig = {
     metadata: {
       id,
-      name,
-      description,
+      // Skip language keys with empty values
+      name: name && (pickBy(name, Boolean) as ByLang),
+      description: description && (pickBy(description, Boolean) as ByLang),
       language,
       variety,
     },

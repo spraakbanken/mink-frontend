@@ -33,7 +33,7 @@ export function useLexicon(id: string) {
     () => {
       if (!config.value) return undefined;
       try {
-        return parseConfig(config.value || "", locale3.value);
+        return parseConfig(config.value, locale3.value);
       } catch (error) {
         console.error(`Error parsing config for "${id}":`, error);
       }
@@ -44,6 +44,11 @@ export function useLexicon(id: string) {
   const analysisStatus = computed(
     () => lexicon.value?.job?.status.karp_pipeline,
   );
+
+  async function loadConfigOptions() {
+    const config = await loadConfig("lexicon", id);
+    return config ? parseConfig(config, locale3.value) : undefined;
+  }
 
   async function installKarpred() {
     matomo.value?.trackEvent("Job", "Install", "lexicon karpred");
@@ -95,6 +100,7 @@ export function useLexicon(id: string) {
     config,
     configOptions,
     exports,
+    loadConfigOptions,
     installKarpred,
     installKarps,
     uninstallKarpred,

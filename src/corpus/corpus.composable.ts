@@ -51,6 +51,11 @@ export function useCorpus(id: string) {
 
   const sparvStatus = computed(() => corpus.value?.job?.status.sparv);
 
+  async function loadConfigOptions() {
+    const config = await loadConfig("corpus", id);
+    return config ? parseConfig(config) : undefined;
+  }
+
   /** Update importer in corpus config according to source format if needed */
   async function updateSourceFormat(extension: string) {
     const format = extension as CorpusSourceFormat;
@@ -121,6 +126,7 @@ export function useCorpus(id: string) {
     configOptions,
     isConfigValid,
     exports,
+    loadConfigOptions,
     saveConfigOptions,
     updateSourceFormat,
     clearAnnotations,

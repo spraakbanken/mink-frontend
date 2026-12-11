@@ -1,29 +1,39 @@
 <script setup lang="ts">
+import { ref, useTemplateRef } from "vue";
 import { useRouter } from "vue-router";
-import { FormKit } from "@formkit/vue";
+import { useI18n } from "vue-i18n";
 import { useApi } from "@/api/useApi";
 import useAlert from "@/alert/alert.composable";
 import useSpin from "@/spin/spin.composable";
 import PendingContent from "@/spin/PendingContent.vue";
 import PageTitle from "@/components/PageTitle.vue";
-import LayoutSection from "@/components/LayoutSection.vue";
-import FormKitWrapper from "@/components/FormKitWrapper.vue";
 import HelpBox from "@/components/HelpBox.vue";
 import { useJwtStore } from "@/store/jwt.store";
+import FormInput from "@/components/FormInput.vue";
+import ActionButton from "@/components/ActionButton.vue";
 
 const router = useRouter();
 const api = useApi();
 const { showAlert } = useAlert();
 const { loadJwt } = useJwtStore();
 const { spin } = useSpin();
+const { t } = useI18n();
 
-type Form = {
-  publicId: string;
-};
+const publicId = ref("");
+const publicIdInput = useTemplateRef("publicId");
 
-async function submit(fields: Form) {
+function validatePublicId() {
+  publicIdInput.value?.setCustomValidity("");
+  if (publicIdInput.value?.validity.patternMismatch)
+    publicIdInput.value?.setCustomValidity(
+      t("metadata.public_id.error.format"),
+    );
+}
+
+async function submit() {
+  // TODO Validate msg $t('metadata.public_id.error.format')
   const id = await spin(
-    api.createMetadata(fields.publicId).catch(showAlert),
+    api.createMetadata(publicId.value).catch(showAlert),
     "create",
   );
   if (!id) return;
@@ -37,37 +47,33 @@ async function submit(fields: Form) {
 
 <template>
   <PageTitle>{{ $t("metadata.new") }}</PageTitle>
-  <LayoutSection>
-    <HelpBox>{{ $t("metadata.help") }}</HelpBox>
+  <PendingContent on="create">
+    <form class="grid gap-4" @submit.prevent="submit()">
+      <HelpBox>{{ $t("metadata.help") }}</HelpBox>
 
-    <PendingContent on="create">
-      <FormKitWrapper>
-        <FormKit
-          id="create-metadata"
-          type="form"
-          :submit-label="$t('create')"
-          :submit-attrs="{
-            inputClass: 'mink-button button-primary',
-          }"
-          @submit="submit"
-        >
-          <FormKit
-            :label="$t('public_id')"
-            type="text"
-            :validation="[
-              ['required'],
-              ['trim'],
-              ['matches', /^[a-z0-9][a-z0-9-]+[a-z0-9]$/],
-            ]"
-            :validation-messages="{
-              matches: $t('metadata.public_id.error.format'),
-            }"
-            name="publicId"
-            input-class="w-72 font-mono"
-            :help="$t('metadata.public_id.help')"
+      <FormInput
+        :label="$t('public_id')"
+        :help="$t('metadata.public_id.help')"
+        required
+      >
+        <template #default="{ id }">
+          <input
+            :id
+            ref="publicId"
+            v-model="publicId"
+            required
+            pattern="[a-z0-9]+-[a-z0-9\-]*[a-z0-9]"
+            class="w-72 font-mono"
+            @input="validatePublicId()"
           />
-        </FormKit>
-      </FormKitWrapper>
-    </PendingContent>
-  </LayoutSection>
+        </template>
+      </FormInput>
+
+      <div class="my-4 flex justify-center">
+        <ActionButton type="submit" class="button-primary">
+          {{ $t("create") }}
+        </ActionButton>
+      </div>
+    </form>
+  </PendingContent>
 </template>
