@@ -381,7 +381,7 @@ export class MinkClient {
   async demoCorpusRun(text: string, config: string) {
     const response = await this.axios.post<
       MinkResponse<ResourceInfo<"corpus">>
-    >("/demo/corpus/run", null, { params: { config, text } });
+    >("/demo/corpus/run", { config, text });
     return response.data;
   }
 
