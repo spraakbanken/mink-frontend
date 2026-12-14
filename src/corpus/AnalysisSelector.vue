@@ -6,6 +6,7 @@ import { useSparv } from "./sparv.composable";
 import useLocale from "@/i18n/locale.composable";
 import { fromKeys, setKeys } from "@/util";
 import FormCheckbox from "@/components/FormCheckbox.vue";
+import ActionButton from "@/components/ActionButton.vue";
 
 const props = defineProps<{
   langkey: string;
@@ -51,15 +52,29 @@ const isEmpty = computed(() =>
     (analyses) => !analyses.length,
   ),
 );
+
+function clear() {
+  setKeys(selection, [], true);
+}
 </script>
 
 <template>
   <div>
+    <div class="flex items-baseline gap-2">
+      <h4 class="inline me-auto text-lg font-medium">
+        {{ $t("config.analyses") }}
+      </h4>
+
+      <ActionButton @click="clear()" class="text-sm">
+        {{ $t("config.analyses.clear") }}
+      </ActionButton>
+    </div>
+
     <template v-for="(analyses, unit) in analysesGrouped" :key="unit">
       <section v-if="analyses.length">
-        <h3 class="text-xl mt-2 font-heading">
+        <h5 class="text-lg mt-2">
           {{ $t(`config.analyses.unit.${unit}`) }}
-        </h3>
+        </h5>
 
         <FormCheckbox
           v-for="analysis in analyses"
