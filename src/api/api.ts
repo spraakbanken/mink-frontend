@@ -18,6 +18,7 @@ import type {
   QueueHealthData,
   SparvAnalysesData,
   SparvLanguagesData,
+  KarpPipelineSchemaData,
 } from "@/api/api.types";
 
 /** Create a `text/yaml` file object with content */
@@ -113,6 +114,14 @@ export class MinkClient {
       "corpus/sparv/get-schema",
     );
     return response.data.sparv_schema;
+  });
+
+  /** @see https://ws.spraakbanken.gu.se/docs/mink#tag/Manage-Lexicons/operation/get-karp-pipeline-user-config-schema */
+  karpPipelineSchema = once(async () => {
+    const response = await this.axios.get<MinkResponse<KarpPipelineSchemaData>>(
+      "/lexicon/karp-pipeline/get-user-config-schema",
+    );
+    return response.data.schema;
   });
 
   /** @see https://ws.spraakbanken.gu.se/docs/mink#tag/User-Management/operation/get-user-info */

@@ -15,6 +15,7 @@ Versioning follows a `MAJOR`.`MINOR`.`PATCH` pattern, where:
 - Display formatted export file contents [#260](https://github.com/spraakbanken/mink-frontend/issues/260)
 - Configure lexicon fields [#314](https://github.com/spraakbanken/mink-frontend/issues/314)
 - Install lexicons to [Karp's edit mode](https://sprakbanken.se/en/platforms/karp)
+- Validate YAML in the Lexicon custom config editor against Karp Pipeline schema
 
 ### Changed
 

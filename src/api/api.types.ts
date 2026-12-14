@@ -109,6 +109,11 @@ export type SparvSchemaData = {
   sparv_schema: object;
 };
 
+/** Data in the karp-pipeline schema response */
+export type KarpPipelineSchemaData = {
+  schema: object;
+};
+
 /** Data in the user info response */
 export type UserData = {
   user: UserInfoFull;
