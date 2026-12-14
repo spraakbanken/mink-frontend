@@ -17,6 +17,7 @@ checklist.config: Konfiguration
 checklist.explore_in: Utforska i {tool}
 checklist.sources: Källfiler
 checklist.task: Steg
+input.required: Obligatoriskt
 list.add: Lägg till
 list.remove: Ta bort
 list.down: Flytta ner
@@ -97,14 +98,14 @@ corpora: Korpusar
 metadata: Metadata
 metadata.help: Om du har tilldelats ett organisationsprefix kan du använda metadata för att förbereda en resurs för publicering.
 metadata.new: Ny metadata
-metadata.public_id.help: Varje resurs i Mink har en förutbestämd identifierare. Den publika identifieraren är vad denna resurs kommer at få när den exporteras till en datakatalog. Välj gärna något unikt och beskrivande, men inte för långt. Den får endast innehålla små bokstäver, siffror och bindestreck, och måste börja med ditt tilldelade organisationsprefix.
+metadata.public_id.help: Varje resurs i Mink har en förutbestämd identifierare. Den publika identifieraren är vad denna resurs kommer att få när den exporteras till en datakatalog. Välj gärna något unikt och beskrivande, men inte för långt. Den får endast innehålla små bokstäver, siffror och bindestreck, och måste börja med ditt tilldelade organisationsprefix.
 metadata.public_id.error.format: Den publika identifieraren får endast innehålla små bokstäver (a-z), siffror (0-9) och bindestreck (-). Den får inte börja eller sluta med bindestreck.
 resource.create.help: Resursen kommer bara att synas för dig. Du kan alltid uppdatera de här uppgifterna senare.
 resource.delete.ask: Är du säker på att du vill ta bort den här resursen?
 resource.access_denied: Den här funktionen kräver en högre behörighetsnivå till resursen
+resource.config.parse.error: Resursens config kunde inte läsas. Redigera och spara konfigurationen för att åtgärda det. Om du behöver hjälp kan du kontakta sb-info{'@'}svenska.gu.se
 config.metadata.help: Metadata är information om datan, och fungerar som underlag för potentiellt intresserade användare (om du publicerar datan) samt underlättar katalogiseringen i datarepositorier.
 config.configuration.help: Dessa inställningar blir instruktioner till den automatiska analysen.
-corpus.config.parse.error: Korpusens config kunde inte läsas. Redigera och spara konfigurationen för att åtgärda det. Om du behöver hjälp kan du kontakta sb-info{'@'}svenska.gu.se
 config.is_invalid: Ogiltig
 config.is_valid: Giltig
 config.saved: Konfiguration sparad
@@ -347,7 +348,6 @@ config.custom: Egen config
 config.custom.help: Mink använder {sparv}, en modulär och konfigurerbar pipeline för textanalys, för att processa korpusen. Det vanliga formuläret visar endast en liten del av alla inställningar. På den här sidan kan du undersöka den faktiska configfilen och ladda upp en egen, i formatet YAML. Använd Sparvdokumentationens avsnitt {topic} för att tolka filens struktur.
 config.custom.upload.caution: Notera att en ogiltig configfil kan leda till oväntat beteende.
 config.custom.upload.overwrite: Om du sparar i det vanliga formuläret igen kan den egna configen skrivas över.
-config.datetime.validate_both: Båda eller inget av dessa datum måste anges.
 config.form: Formulär
 config.format.help: Ange vilket filformat källfilerna har. Alla filer måste ha det valda formatet.
 config.format.note.pdf: PDF-formatet är byggt främst för visuell presentation. Text som extraheras från PDF-filer kan ibland ge bristfälliga resultat. OCR-behandling av scannade dokument är (för närvarande) inget som Mink stödjer.
@@ -360,7 +360,7 @@ segmenter_sentence: Existerande meningssegmentering
 segmenter_sentence_help: Är källfilerna redan formaterade så att varje mening börjar på en ny rad?
 segmenter_linebreaks: En per rad
 timespan: Tidsspann
-timespan_help: Datum för tidigaste och senaste innehållet i korpusen.
+timespan_help: Datum för tidigaste och senaste innehållet i korpusen. Båda eller inget av dessa datum måste anges.
 timespan_from: Från
 timespan_to: Till
 edit: Redigera

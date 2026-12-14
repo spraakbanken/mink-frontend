@@ -1,54 +1,44 @@
 <script setup lang="ts">
-import { FormKit } from "@formkit/vue";
-import FormKitWrapper from "@/components/FormKitWrapper.vue";
+import { ref } from "vue";
 import HelpBox from "@/components/HelpBox.vue";
-import LayoutSection from "@/components/LayoutSection.vue";
 import PageTitle from "@/components/PageTitle.vue";
 import PendingContent from "@/spin/PendingContent.vue";
 import useSpin from "@/spin/spin.composable";
 import useMessenger from "@/alert/alert.composable";
 import { useCreateLexicon } from "@/lexicon/createLexicon.composable";
-
-type Form = {
-  name: string;
-};
+import NameInput from "@/resource/input/NameInput.vue";
+import DescriptionInput from "@/resource/input/DescriptionInput.vue";
+import ActionButton from "@/components/ActionButton.vue";
 
 const { spin } = useSpin();
 const { createLexicon } = useCreateLexicon();
 const { showAlert } = useMessenger();
 
-async function submit(fields: Form) {
-  spin(createLexicon(fields.name), "create").catch(showAlert);
+const name = ref("");
+const description = ref("");
+
+async function submit() {
+  spin(createLexicon(name.value, description.value), "create").catch(showAlert);
 }
 </script>
 
 <template>
   <PageTitle>{{ $t("lexicon.new") }}</PageTitle>
-  <LayoutSection>
-    <HelpBox>
-      {{ $t("lexicon.help") }}
-      {{ $t("resource.create.help") }}
-    </HelpBox>
+  <PendingContent on="create">
+    <form class="grid gap-4" @submit.prevent="submit()">
+      <HelpBox>
+        {{ $t("lexicon.help") }}
+        {{ $t("resource.create.help") }}
+      </HelpBox>
 
-    <PendingContent on="create">
-      <FormKitWrapper>
-        <FormKit
-          id="create-lexicon"
-          type="form"
-          :submit-label="$t('create')"
-          :submit-attrs="{
-            inputClass: 'mink-button button-primary',
-          }"
-          @submit="submit"
-        >
-          <FormKit
-            :label="$t('name')"
-            type="text"
-            name="name"
-            input-class="w-72"
-          />
-        </FormKit>
-      </FormKitWrapper>
-    </PendingContent>
-  </LayoutSection>
+      <NameInput v-model="name" />
+      <DescriptionInput v-model="description" />
+
+      <div class="my-4 flex justify-center">
+        <ActionButton type="submit" class="button-primary">
+          {{ $t("create") }}
+        </ActionButton>
+      </div>
+    </form>
+  </PendingContent>
 </template>

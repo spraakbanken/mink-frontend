@@ -49,3 +49,5 @@ The _Help_ link in the header leads to extensive documentation at the Språkbank
 - The user interface should explain itself with concise descriptions
 - Use `<HelpBox>` to give context to a page or section
 - Form inputs should have a label and probably a help text
+- Required form inputs should be marked with a red asterisk
+  - unless they cannot be emptied, e.g. selects with no empty option

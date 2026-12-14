@@ -17,6 +17,7 @@ checklist.config: Configuration
 checklist.explore_in: Explore in {tool}
 checklist.sources: Sources
 checklist.task: Task
+input.required: Required
 list.add: Add
 list.remove: Remove
 list.down: Move down
@@ -102,9 +103,9 @@ metadata.public_id.error.format: The public identifier must only contain lowerca
 resource.create.help: The resource will be accessible by you only. You can always change these values later.
 resource.delete.ask: Are you sure you want to delete this resource?
 resource.access_denied: This requires a higher access level to the resource
+resource.config.parse.error: The resource config could not be parsed. Edit and save the configuration to fix it. If you need help, please contact sb-info{'@'}svenska.gu.se
 config.metadata.help: Metadata is information about the data, meant for assessment by interested users (if you release the data), and for categorization in data repositories.
 config.configuration.help: These settings are information for the automatic analysis; they will affect the parsing or annotation.
-corpus.config.parse.error: The config of this corpus could not be parsed. Edit and save the configuration to fix it. If you need help, please contact sb-info{'@'}svenska.gu.se
 config.is_invalid: Invalid
 config.is_valid: Valid
 config.saved: Configuration saved
@@ -346,7 +347,6 @@ config.custom: Custom config
 config.custom.help: Mink uses {sparv}, a modular and configurable pipeline for text analysis, to process your corpus. The standard configuration form only exposes a few of the available Sparv options. On this page, you can view and submit your own config file, written in the YAML format. Please refer to the Sparv documentation on {topic} for more information.
 config.custom.upload.caution: Please note that submitting an invalid config file may cause unexpected behaviour.
 config.custom.upload.overwrite: Saving the standard configuration form may overwrite your custom config.
-config.datetime.validate_both: Both or none of these dates must be set.
 config.form: Form
 config.format.help: Select the file format of the source files. All files must be of the selected format.
 config.format.note.pdf: The PDF file format is primarily designed for display. Please note that extracting text from them can sometimes give unsatisfactory results. Performing OCR on scanned documents is (currently) outside the scope of Mink.
@@ -359,7 +359,7 @@ segmenter_sentence: Existing sentence segmentation
 segmenter_sentence_help: Are the source files already formatted such that sentences are separated by linebreaks?
 segmenter_linebreaks: One per line
 timespan: Time span
-timespan_help: Dates of the oldest and newest content in the corpus.
+timespan_help: Dates of the oldest and newest content in the corpus. Both or none of these dates must be set.
 timespan_from: From
 timespan_to: To
 edit: Edit

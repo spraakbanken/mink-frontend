@@ -1,53 +1,41 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useI18n } from "vue-i18n";
-import { FormKit } from "@formkit/vue";
-import { PhLightbulbFilament } from "@phosphor-icons/vue";
-import { toLangKey, useSparv } from "../sparv.composable";
+import { ref } from "vue";
+import { toLangKey } from "../sparv.composable";
 import PageTitle from "@/components/PageTitle.vue";
-import LayoutSection from "@/components/LayoutSection.vue";
 import useSpin from "@/spin/spin.composable";
 import PendingContent from "@/spin/PendingContent.vue";
 import { type CorpusSourceFormat } from "@/api/corpusConfig";
 import useCreateCorpus from "@/corpus/createCorpus.composable";
 import HelpBox from "@/components/HelpBox.vue";
-import FormKitWrapper from "@/components/FormKitWrapper.vue";
 import useAlert from "@/alert/alert.composable";
-import { CORPUS_SOURCE_FORMATS } from "@/file";
 import { useAppConfig } from "@/app/useAppConfig";
+import ActionButton from "@/components/ActionButton.vue";
+import NameInput from "@/resource/input/NameInput.vue";
+import DescriptionInput from "@/resource/input/DescriptionInput.vue";
+import CorpusFormatInput from "../input/CorpusFormatInput.vue";
+import CorpusLanguageInput from "../input/CorpusLanguageInput.vue";
+import CorpusTextAnnotationInput from "../input/CorpusTextAnnotationInput.vue";
 
 const { appConfig } = useAppConfig();
 const { createCorpus } = useCreateCorpus();
-const { languageOptions } = useSparv();
-const { t } = useI18n();
 const { spin } = useSpin();
 const { showAlert } = useAlert();
 
-type Form = {
-  name?: string;
-  description?: string;
-  format: CorpusSourceFormat;
-  language: string;
-  textAnnotation?: string;
-};
+const name = ref("");
+const description = ref("");
+const format = ref<CorpusSourceFormat>("txt");
+const langkey = ref(toLangKey(appConfig.defaultLanguage || ""));
+const textAnnotation = ref("");
 
-const formatOptions = computed(() =>
-  CORPUS_SOURCE_FORMATS.reduce(
-    (options, ext) => ({
-      ...options,
-      [ext]: `${t(ext)} (.${ext})`,
-    }),
-    {},
-  ),
-);
-
-async function submit(fields: Form) {
+async function submit() {
+  const [language, variety] = langkey.value.split("-");
   const createPromise = createCorpus(
-    fields.name?.trim() || "",
-    fields.description?.trim() || "",
-    fields.format,
-    fields.language,
-    fields.textAnnotation,
+    name.value.trim() || "",
+    description.value.trim() || "",
+    format.value,
+    language,
+    variety,
+    textAnnotation.value,
   );
 
   await spin(createPromise, "create").catch(showAlert);
@@ -56,79 +44,27 @@ async function submit(fields: Form) {
 
 <template>
   <PageTitle>{{ $t("corpus.new") }}</PageTitle>
-  <LayoutSection>
-    <HelpBox>
-      {{ $t("corpus.help") }}
-      {{ $t("resource.create.help") }}
-    </HelpBox>
+  <PendingContent on="create">
+    <form class="grid gap-4" @submit.prevent="submit()">
+      <HelpBox>
+        {{ $t("corpus.help") }}
+        {{ $t("resource.create.help") }}
+      </HelpBox>
 
-    <PendingContent on="create">
-      <FormKitWrapper>
-        <FormKit
-          id="create-corpus"
-          v-slot="{ value }"
-          type="form"
-          :submit-label="$t('create')"
-          :submit-attrs="{
-            inputClass: 'mink-button button-primary',
-          }"
-          @submit="submit"
-        >
-          <FormKit
-            :label="$t('name')"
-            type="text"
-            name="name"
-            input-class="w-72"
-            :help="$t('metadata.name.help')"
-          />
+      <NameInput v-model="name" />
+      <CorpusLanguageInput v-model="langkey" />
+      <DescriptionInput v-model="description" />
+      <CorpusFormatInput v-model="format" />
+      <CorpusTextAnnotationInput
+        v-if="format == 'xml'"
+        v-model="textAnnotation"
+      />
 
-          <FormKit
-            name="language"
-            :label="$t('config.language')"
-            type="select"
-            :value="toLangKey(appConfig.defaultLanguage || '')"
-            input-class="w-72"
-            :options="languageOptions"
-            validation="required"
-            :help="$t('config.language.help')"
-          />
-
-          <FormKit
-            :label="$t('description')"
-            type="textarea"
-            name="description"
-            :help="$t('metadata.description.help')"
-            input-class="block w-full h-20"
-          />
-
-          <FormKit
-            name="format"
-            :label="$t('fileFormat')"
-            type="select"
-            input-class="w-72"
-            :help="$t('config.format.help')"
-            :options="formatOptions"
-            validate="required"
-          />
-
-          <HelpBox v-if="value!.format === 'pdf'" important>
-            <PhLightbulbFilament weight="bold" class="inline mb-1 mr-1" />
-            {{ $t("config.format.note.pdf") }}
-          </HelpBox>
-
-          <FormKit
-            v-if="value!.format === 'xml'"
-            name="textAnnotation"
-            :label="$t('config.text_annotation')"
-            validation="required:trim|matches:/^[^<>\s]*$/"
-            input-class="w-40 font-mono"
-            :help="$t('config.text_annotation.help')"
-          >
-            <template #prefix>&lt;</template>
-            <template #suffix>&gt;</template>
-          </FormKit>
-        </FormKit>
-      </FormKitWrapper>
-    </PendingContent>
-  </LayoutSection>
+      <div class="my-4 flex justify-center">
+        <ActionButton type="submit" class="button-primary">
+          {{ $t("create") }}
+        </ActionButton>
+      </div>
+    </form>
+  </PendingContent>
 </template>

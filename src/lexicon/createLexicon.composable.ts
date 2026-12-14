@@ -10,10 +10,15 @@ export function useCreateLexicon() {
   const { t } = useI18n();
   const { createByLang, locale3 } = useLocale();
 
-  async function createLexicon(name = "", files: File[] = []) {
+  async function createLexicon(
+    name = "",
+    description = "",
+    files: File[] = [],
+  ) {
     const configOptions = {
       ...emptyConfig(),
       name: createByLang(name),
+      description: createByLang(description),
     };
 
     // Set default entry word description in the current language

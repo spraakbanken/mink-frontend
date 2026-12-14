@@ -1,11 +1,9 @@
 <script lang="ts" setup>
-import { FormKit, submitForm } from "@formkit/vue";
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
-import { useCounter, useInterval, useUrlSearchParams } from "@vueuse/core";
+import { useInterval, useUrlSearchParams } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { PhGearFine } from "@phosphor-icons/vue";
 import { useDemoStore } from "./demo.store";
-import FormKitWrapper from "@/components/FormKitWrapper.vue";
 import HelpBox from "@/components/HelpBox.vue";
 import PageTitle from "@/components/PageTitle.vue";
 import {
@@ -29,9 +27,11 @@ import AnalysisSelector from "@/corpus/AnalysisSelector.vue";
 import MaxHeight from "@/components/MaxHeight.vue";
 import TabsBar from "@/components/TabsBar.vue";
 import TextFileBox from "@/components/TextFileBox.vue";
+import FormInput from "@/components/FormInput.vue";
+import CorpusLanguageInput from "@/corpus/input/CorpusLanguageInput.vue";
 
 const { appConfig } = useAppConfig();
-const { defaultConfig, findAnalyses, languageOptions } = useSparv();
+const { defaultConfig, findAnalyses } = useSparv();
 const api = useApi();
 const params = useUrlSearchParams();
 const demoStore = useDemoStore();
@@ -45,9 +45,6 @@ const SparvCsvDisplay = defineAsyncComponent(
 
 const demoSettings = appConfig.tools!.demo!;
 const sample = (demoSettings.sample || "").trim();
-
-/** Counter to trigger form re-render */
-const counter = useCounter();
 
 /** Corpus id, synced to URL param */
 const id = computed({
@@ -109,9 +106,6 @@ onMounted(async () => {
     const config = await defaultConfig();
     await setConfig(config);
   }
-
-  // FormKit elements will not react on value change from outside, so force the form to re-render
-  counter.inc();
 
   // Get job status
   if (id.value) {
@@ -233,32 +227,15 @@ watch(outputs, () => (analyzedInputString.value = inputString.value));
     </HelpBox>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 my-4">
-      <FormKitWrapper :key="counter.get()">
+      <form @submit.prevent="run()" class="contents">
         <!-- Source text -->
         <LayoutBox
           :title="$t('demo.source')"
           class="max-xl:col-span-full flex flex-col"
         >
-          <FormKit
-            id="demo-input"
-            type="form"
-            :actions="false"
-            @submit="run()"
-            form-class="grow flex flex-col"
-          >
-            <FormKit
-              name="source"
-              :help="$t('demo.source.help')"
-              type="textarea"
-              v-model="source"
-              rows="8"
-              outer-class="contents"
-              wrapper-class="contents"
-              inner-class="contents"
-              input-class="grow"
-            >
-            </FormKit>
-          </FormKit>
+          <FormInput :help="$t('demo.source.help')" class="grow">
+            <textarea v-model="source" rows="8" class="w-full grow" />
+          </FormInput>
         </LayoutBox>
 
         <!-- Settings -->
@@ -270,16 +247,7 @@ watch(outputs, () => (analyzedInputString.value = inputString.value));
           </template>
 
           <MaxHeight :max-height="400">
-            <div class="md:flex gap-4 items-baseline">
-              <FormKit
-                name="language"
-                :label="$t('config.language')"
-                type="select"
-                v-model="langkey"
-                :options="languageOptions"
-                outer-class="mt-0"
-              />
-            </div>
+            <CorpusLanguageInput v-model="langkey" help="" class="mb-4" />
 
             <!-- Analyses -->
             <AnalysisSelector
@@ -302,9 +270,9 @@ watch(outputs, () => (analyzedInputString.value = inputString.value));
             </div>
 
             <ActionButton
+              type="submit"
               :disabled="isPending('demo/job') || isRunning"
               :class="{ 'button-primary': inputString != analyzedInputString }"
-              @click="submitForm('demo-input')"
             >
               <PhGearFine weight="bold" class="inline mb-1 mr-1" />
               {{ $t("corpus.sparv.run") }}
@@ -321,7 +289,7 @@ watch(outputs, () => (analyzedInputString.value = inputString.value));
             <JobStatusPanelContent :job @abort="abort()" />
           </PendingContent>
         </LayoutBox>
-      </FormKitWrapper>
+      </form>
 
       <!-- Result -->
       <PendingContent on="demo/export" class="col-span-full">

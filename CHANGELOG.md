@@ -20,6 +20,7 @@ Versioning follows a `MAJOR`.`MINOR`.`PATCH` pattern, where:
 ### Changed
 
 - Less distracting corpus overview [68](https://github.com/spraakbanken/mink-frontend/issues/68)
+- Dropped the FormKit library
 
 ### Fixed
 
