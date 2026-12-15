@@ -62,6 +62,7 @@ export default defineConfig(({ mode }) => {
     test: {
       browser: {
         enabled: true,
+        headless: true,
         provider: playwright(),
         // https://vitest.dev/config/browser/playwright
         instances: [{ browser: "chromium" }],
