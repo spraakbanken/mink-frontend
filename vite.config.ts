@@ -63,7 +63,13 @@ export default defineConfig(({ mode }) => {
       browser: {
         enabled: true,
         headless: true,
-        provider: playwright(),
+        provider: playwright({
+          contextOptions: {
+            // Fix environment for localization-related tests
+            locale: "sv-SE",
+            timezoneId: "Europe/Stockholm",
+          },
+        }),
         // https://vitest.dev/config/browser/playwright
         instances: [{ browser: "chromium" }],
       },

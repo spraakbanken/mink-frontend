@@ -3,6 +3,7 @@ node_modules
 .vscode/
 dist
 dist-ssr
+.vitest/
 *.local
 local/
 stats.html
