@@ -1,29 +1,32 @@
-import { ServerOptions } from "https";
 import { fileURLToPath } from "url";
 import { readFileSync } from "fs";
 import { defineConfig, loadEnv, Plugin } from "vite";
 import vue from "@vitejs/plugin-vue";
+import { playwright } from "@vitest/browser-playwright";
 import tailwindcss from "@tailwindcss/vite";
 import checker from "vite-plugin-checker";
 import vueDevTools from "vite-plugin-vue-devtools";
 import { visualizer } from "rollup-plugin-visualizer";
 import { parse } from "yaml";
 
-type HttpsOptions = Pick<ServerOptions, "key" | "cert">;
-
 const srcDir = fileURLToPath(new URL("src", import.meta.url));
 const instanceDir = fileURLToPath(new URL("instance", import.meta.url));
 
 // https://vitejs.dev/config/
-export default defineConfig(async ({ mode }) => {
+export default defineConfig(({ mode }) => {
   // Load .env files. Vite will do it itself, but only later. See https://vite.dev/config/#using-environment-variables-in-config
   const env = loadEnv(mode, instanceDir, "");
 
-  function getHttpsOptions(): HttpsOptions | undefined {
-    if (env.DEV_HTTPS_KEY && env.DEV_HTTPS_CERT)
+  /** Change hostname and enable HTTPS if needed for authentication */
+  function getDevServerOptions() {
+    if (mode == "development" && env.DEV_HTTPS_KEY && env.DEV_HTTPS_CERT)
+      // Map this hostname to 127.0.0.1 in /etc/hosts.
       return {
-        key: readFileSync(env.DEV_HTTPS_KEY),
-        cert: readFileSync(env.DEV_HTTPS_CERT),
+        host: env.DEV_HOST,
+        https: {
+          key: readFileSync(env.DEV_HTTPS_KEY),
+          cert: readFileSync(env.DEV_HTTPS_CERT),
+        },
       };
   }
 
@@ -51,16 +54,18 @@ export default defineConfig(async ({ mode }) => {
     // Allow env variable to override the base URL
     base: env.BASE || "/mink/",
     server: {
-      // Change hostname and enable HTTPS if needed for authentication.
-      // Map this hostname to 127.0.0.1 in /etc/hosts.
-      host: env.DEV_HOST,
-      https: getHttpsOptions(),
       watch: {
         ignored: [/\.md$/],
       },
+      ...getDevServerOptions(),
     },
     test: {
-      environment: "happy-dom",
+      browser: {
+        enabled: true,
+        provider: playwright(),
+        // https://vitest.dev/config/browser/playwright
+        instances: [{ browser: "chromium" }],
+      },
     },
   };
 });
