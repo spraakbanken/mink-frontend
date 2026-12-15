@@ -11,7 +11,8 @@
     "format": "prettier . --check",
     "fix": "run-p \"lint -- --fix\" \"format -- --write\"",
     "typecheck": "vue-tsc --noEmit",
-    "check": "run-p lint format \"test run\" typecheck"
+    "check": "run-p lint format \"test run\" typecheck",
+    "test:browser": "vitest --config=vitest.browser.config.ts"
   },
   "engines": {
     "node": ">=22"
@@ -56,6 +57,7 @@
   "devDependencies": {
     "@testing-library/vue": "^8.1.0",
     "@types/node": "^26.6.6",
+    "@vitest/browser-playwright": "^5.1.2",
     "@vue/eslint-config-prettier": "^10.2.0",
     "@vue/eslint-config-typescript": "^14.9.0",
     "eslint-plugin-vue": "^10.12.1",
@@ -64,7 +66,8 @@
     "prettier": "^3.10.1",
     "vite-plugin-checker": "^1.0.0",
     "vite-plugin-vue-devtools": "^8.2.1",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "vitest-browser-vue": "^3.1.0"
   },
   "prettier": {
     "trailingComma": "all"
