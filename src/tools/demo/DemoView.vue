@@ -261,12 +261,14 @@ watch(outputs, () => (analyzedInputString.value = inputString.value));
         <!-- Analyse button -->
         <LayoutBox :title="$t('analysis')">
           <div class="flex gap-3 items-center">
-            <div class="grow">
-              <i18n-t keypath="analysis.help" scope="global">
+            <div class="grow grid gap-2">
+              <i18n-t keypath="analysis.help" scope="global" tag="div">
                 <template #sparv>
                   <a :href="$t('sparv.url')">Sparv</a>
                 </template>
               </i18n-t>
+
+              <div>{{ $t("demo.analysis.help.id") }}</div>
             </div>
 
             <ActionButton

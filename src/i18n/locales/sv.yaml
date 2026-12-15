@@ -120,11 +120,12 @@ job.rerun.tools_outdated.reinstall: installera om
 demo: Demoläge
 demo.preview: Provkör
 demo.summary: Testa Mink utan att logga in.
-demo.help: Provkör Mink och se hur {sparv} analyserar och berikar din text. Det du matar in sparas tillfälligt på en server. För att använda Mink i sin helhet behöver du {login}.
+demo.help: Provkör Mink och se hur {sparv} analyserar och berikar din text. Det du matar in sparas tillfälligt och publikt på en server. För att använda Mink i sin helhet behöver du {login}.
 demo.invalid_id: Den givna dataidentifieraren "{id}" kändes inte igen. Den kanske har gått ut?
 demo.source: Källtext
-demo.source.help: Skriv eller klistra in en text som du vill analysera. Den kommer att sparas tillfälligt på servern.
+demo.source.help: Skriv eller klistra in en text som du vill analysera. Sparas tillfälligt på servern.
 demo.reset: Återställ standardval
+demo.analysis.help.id: När analysen har startats kan du ladda in den igen genom att kopiera webbadressen. Adressen gäller bara under en begränsad tid.
 demo.result.empty: Inget resultat ännu. Klicka på "Analysera" för att starta.
 demo.result.table: Tabell
 job.abort: Avbryt
