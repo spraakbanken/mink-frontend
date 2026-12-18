@@ -17,19 +17,6 @@ export default defineConfig(({ mode }) => {
   // Load .env files. Vite will do it itself, but only later. See https://vite.dev/config/#using-environment-variables-in-config
   const env = loadEnv(mode, instanceDir, "");
 
-  /** Change hostname and enable HTTPS if needed for authentication */
-  function getDevServerOptions() {
-    if (mode == "development" && env.DEV_HTTPS_KEY && env.DEV_HTTPS_CERT)
-      // Map this hostname to 127.0.0.1 in /etc/hosts.
-      return {
-        host: env.DEV_HOST,
-        https: {
-          key: readFileSync(env.DEV_HTTPS_KEY),
-          cert: readFileSync(env.DEV_HTTPS_CERT),
-        },
-      };
-  }
-
   return {
     // Load env files from the instance folder
     envDir: instanceDir,
@@ -37,7 +24,7 @@ export default defineConfig(({ mode }) => {
       vue(),
       yamlLoader(),
       tailwindcss(),
-      vueDevTools(),
+      mode == "development" && vueDevTools(),
       // Enable typechecking, see https://vite-plugin-checker.netlify.app/introduction/getting-started.html
       checker({ vueTsc: true }),
       visualizer(), // Keep visualizer last.
@@ -57,7 +44,17 @@ export default defineConfig(({ mode }) => {
       watch: {
         ignored: [/\.md$/],
       },
-      ...getDevServerOptions(),
+      // Only in development, change hostname and enable HTTPS if needed for authentication */
+      ...(mode == "development" && env.DEV_HTTPS_KEY && env.DEV_HTTPS_CERT
+        ? {
+            // Map this hostname to 127.0.0.1 in /etc/hosts.
+            host: env.DEV_HOST,
+            https: {
+              key: readFileSync(env.DEV_HTTPS_KEY),
+              cert: readFileSync(env.DEV_HTTPS_CERT),
+            },
+          }
+        : {}),
     },
     test: {
       browser: {

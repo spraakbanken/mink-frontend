@@ -275,7 +275,7 @@ describe("deduplicateRequest", () => {
   let count = 0;
   const request = deduplicateRequest(async () => {
     count += 1;
-    await delay(100);
+    await delay(10);
     return count;
   });
 
@@ -311,7 +311,7 @@ describe("deduplicateRequest", () => {
 
     const request = deduplicateRequest(async (key: keyof typeof counts) => {
       counts[key] += 1;
-      await delay(100);
+      await delay(10);
       return counts[key];
     });
 

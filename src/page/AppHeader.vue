@@ -12,7 +12,7 @@ import { injectComponent } from "@/injection";
 import { useAppConfig } from "@/app/useAppConfig";
 
 defineProps<{
-  large: boolean;
+  large?: boolean;
 }>();
 
 const { tools } = useAppConfig();
