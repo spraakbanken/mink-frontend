@@ -16,6 +16,7 @@ Contents:
 As a suggestion, run
 [Visual Studio Code](https://code.visualstudio.com/) with the plugins
 [Vue](https://marketplace.visualstudio.com/items?itemName=Vue.volar),
+[Vitest](https://marketplace.visualstudio.com/items?itemName=vitest.explorer),
 [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint),
 [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode) and
 [Tailwind CSS IntelliSense](https://marketplace.visualstudio.com/items?itemName=bradlc.vscode-tailwindcss).
