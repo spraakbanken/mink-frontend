@@ -2,6 +2,15 @@ import { describe, expect, test } from "vitest";
 import TextFileBox from "./TextFileBox.vue";
 import { render } from "vitest-browser-vue";
 import i18n from "@/i18n/i18n.ts";
+import { commands } from "vitest/browser";
+
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    clickDownload: (
+      selector: string,
+    ) => Promise<{ filename: string; content: string }>;
+  }
+}
 
 describe("TextFileBox", () => {
   const renderTextFileBox = (props?: Record<string, unknown>) =>
@@ -47,11 +56,9 @@ describe("TextFileBox", () => {
   });
 
   test("can download content", async () => {
-    const { getByRole } = await renderTextFileBox({ noLoad: true });
-    await getByRole("button", { name: "Download" }).click();
-    await expect
-      .element(getByRole("link"))
-      .toHaveAttribute("download", "hello.txt");
-    // TODO Test that clicking the button actually downloads the file
+    await renderTextFileBox({ noLoad: true });
+    const result = await commands.clickDownload("button:nth-child(1)");
+    expect(result.filename).toBe("hello.txt");
+    expect(result.content).toBe("Hello world!");
   });
 });

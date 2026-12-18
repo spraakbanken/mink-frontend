@@ -8,6 +8,8 @@ import checker from "vite-plugin-checker";
 import vueDevTools from "vite-plugin-vue-devtools";
 import { visualizer } from "rollup-plugin-visualizer";
 import { parse } from "yaml";
+import type { BrowserCommand } from "vitest/node";
+import { readFile } from "fs/promises";
 
 const srcDir = fileURLToPath(new URL("src", import.meta.url));
 const instanceDir = fileURLToPath(new URL("instance", import.meta.url));
@@ -69,6 +71,23 @@ export default defineConfig(({ mode }) => {
         }),
         // https://vitest.dev/config/browser/playwright
         instances: [{ browser: "chromium" }],
+        commands: {
+          /** Custom command for checking file saving */
+          clickDownload: <BrowserCommand<[string]>>(async (
+            context,
+            selector,
+          ) => {
+            if (context.provider.name != "playwright")
+              throw new Error("clickDownload only works with Playwright");
+            const downloadPromise = context.page.waitForEvent("download");
+            await context.iframe.locator(selector).click();
+            const download = await downloadPromise;
+            return {
+              filename: download.suggestedFilename(),
+              content: await readFile(await download.path(), "utf-8"),
+            };
+          }),
+        },
       },
     },
   };
